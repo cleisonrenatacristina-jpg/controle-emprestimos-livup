@@ -271,9 +271,9 @@ let _store=[],_nextId=1;
 
 // Recuperado da planilha "Controle_Emprestimos" (dados que já existiam antes do app ter nuvem)
 const SEED_BASE=[
-  {nome:'Bia',       valor:2500.00,juros:3.00, mora:1.50,credor:'',parcelas:Array.from({length:5},(_,i)=>({vencimento:addMeses('2025-01-05',i),pagamentos:[]}))},
-  {nome:'Chola',     valor:180.00, juros:10.00,mora:0.10,credor:'',parcelas:Array.from({length:1},(_,i)=>({vencimento:addMeses('2025-02-10',i),pagamentos:[]}))},
-  {nome:'Francilele',valor:1500.00,juros:18.00,mora:1.50,credor:'',parcelas:Array.from({length:5},(_,i)=>({vencimento:addMeses('2025-03-01',i),pagamentos:[]}))},
+  {nome:'Bia',       valor:2500.00,juros:3.00, mora:1.50,credor:'',parcelas:Array.from({length:5},(_,i)=>({vencimento:addMeses('2026-01-05',i),pagamentos:[]}))},
+  {nome:'Chola',     valor:180.00, juros:10.00,mora:0.10,credor:'',parcelas:Array.from({length:1},(_,i)=>({vencimento:addMeses('2026-02-10',i),pagamentos:[]}))},
+  {nome:'Francilele',valor:1500.00,juros:18.00,mora:1.50,credor:'',parcelas:Array.from({length:5},(_,i)=>({vencimento:addMeses('2026-03-01',i),pagamentos:[]}))},
 ];
 
 function persistCloud(){
