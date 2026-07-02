@@ -262,38 +262,55 @@ tr:not(.r-pago):hover td{background:#fafbfc}
 
 <script>
 // ═══════════════════════════════════════════════════════════
-// INDEXEDDB — persistência real
+// GOOGLE SHEETS — persistência na nuvem
 // ═══════════════════════════════════════════════════════════
-const DB_NAME='empresmart',DB_VER=1,STORE='emprestimos';
-let db,emprestimos=[],activeIdx=null,pgtoTarget=null,editIdx=null,credorGlobal='';
+const API_URL='https://script.google.com/macros/s/AKfycbzxRlPtJd6JRHCtpageZZnOUvjknd9U0QVx5N5QKstyiahwCo-opr6zGZMMq0AQzWdc/exec';
+const API_TOKEN='CRY8y6XmiClFXDYD5MMUcDSKXLdTUKde';
+let emprestimos=[],activeIdx=null,pgtoTarget=null,editIdx=null,credorGlobal='';
+let _store=[],_nextId=1;
 
+// Recuperado da planilha "Controle_Emprestimos" (dados que já existiam antes do app ter nuvem)
+const SEED_BASE=[
+  {nome:'Bia',       valor:2500.00,juros:3.00, mora:1.50,credor:'',parcelas:Array.from({length:5},(_,i)=>({vencimento:addMeses('2025-01-05',i),pagamentos:[]}))},
+  {nome:'Chola',     valor:180.00, juros:10.00,mora:0.10,credor:'',parcelas:Array.from({length:1},(_,i)=>({vencimento:addMeses('2025-02-10',i),pagamentos:[]}))},
+  {nome:'Francilele',valor:1500.00,juros:18.00,mora:1.50,credor:'',parcelas:Array.from({length:5},(_,i)=>({vencimento:addMeses('2025-03-01',i),pagamentos:[]}))},
+];
+
+function persistCloud(){
+  return fetch(API_URL,{method:'POST',body:JSON.stringify({action:'set_all',token:API_TOKEN,dados:_store})})
+    .then(r=>r.json())
+    .catch(()=>{toast('⚠ Erro ao salvar na nuvem — verifique sua internet');});
+}
 function openDB(){
-  return new Promise((res,rej)=>{
-    const req=indexedDB.open(DB_NAME,DB_VER);
-    req.onupgradeneeded=e=>{e.target.result.createObjectStore(STORE,{keyPath:'id',autoIncrement:true})};
-    req.onsuccess=e=>{db=e.target.result;res()};
-    req.onerror=e=>rej(e);
-  });
+  return fetch(API_URL+'?action=get&token='+encodeURIComponent(API_TOKEN))
+    .then(r=>r.json())
+    .then(res=>{
+      if(res.ok && Array.isArray(res.data) && res.data.length){
+        _store=res.data;
+      }else{
+        _store=JSON.parse(JSON.stringify(SEED_BASE)).map((e,i)=>({...e,id:i+1}));
+        return persistCloud();
+      }
+    })
+    .then(()=>{ _nextId=_store.reduce((m,e)=>Math.max(m,e.id||0),0)+1; })
+    .catch(()=>{toast('⚠ Sem conexão com a nuvem');});
 }
 function loadAll(){
-  return new Promise(res=>{
-    const tx=db.transaction(STORE,'readonly');
-    const req=tx.objectStore(STORE).getAll();
-    req.onsuccess=e=>res(e.target.result);
-  });
+  return Promise.resolve(_store);
 }
 function saveOne(emp){
-  return new Promise(res=>{
-    const tx=db.transaction(STORE,'readwrite');
-    const req=emp.id?tx.objectStore(STORE).put(emp):tx.objectStore(STORE).add(emp);
-    req.onsuccess=e=>{emp.id=e.target.result;res()};
-  });
+  if(!emp.id){
+    emp.id=_nextId++;
+    _store.push(emp);
+  }else{
+    const i=_store.findIndex(x=>x.id===emp.id);
+    if(i>=0)_store[i]=emp;else _store.push(emp);
+  }
+  return persistCloud();
 }
 function deleteOne(id){
-  return new Promise(res=>{
-    const tx=db.transaction(STORE,'readwrite');
-    tx.objectStore(STORE).delete(id).onsuccess=res;
-  });
+  _store=_store.filter(e=>e.id!==id);
+  return persistCloud();
 }
 
 // ═══════════════════════════════════════════════════════════
